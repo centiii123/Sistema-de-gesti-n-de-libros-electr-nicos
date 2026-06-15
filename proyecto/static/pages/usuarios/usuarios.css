@@ -1,0 +1,30 @@
+.page-title h1 {
+    font-size: clamp(28px, 4vw, 38px);
+}
+
+.crud-form,
+.table-card {
+    border-radius: 20px;
+    background: #ffffff;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.table-card .table {
+    font-size: 14px;
+}
+
+.table-card th {
+    color: #475569;
+    font-weight: 800;
+}
+
+.table-card td {
+    vertical-align: middle;
+}
+
+@media (max-width: 575.98px) {
+    .crud-form,
+    .table-header {
+        padding: 18px !important;
+    }
+}

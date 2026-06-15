@@ -1,0 +1,59 @@
+<section class="dashboard">
+    <div class="dashboard-title d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-3">
+        <div>
+            <span class="badge rounded-pill text-bg-light text-primary border mb-2">Sistema de Gestión</span>
+            <h1 class="fw-bold mb-2">Panel principal</h1>
+            <p class="text-secondary mb-0">Bienvenido al Sistema de Gestión de Libros Electrónicos.</p>
+        </div>
+        <div class="dashboard-summary card card-soft p-3">
+            <span class="small text-secondary">Tecnologías</span>
+            <strong>Go + PostgreSQL + Bootstrap + JS Async/Await</strong>
+        </div>
+    </div>
+
+    <div class="row g-4 cards-grid">
+        <div class="col-12 col-md-6 col-xl-3 admin-card">
+            <article class="module-card card h-100 border-0">
+                <div class="card-body">
+                    <span class="module-icon bg-primary-subtle text-primary"><i class="bi bi-people"></i></span>
+                    <h2 class="h5 fw-bold mt-3">Usuarios</h2>
+                    <p class="text-secondary">Registrar, editar, activar, desactivar y eliminar usuarios.</p>
+                    <a class="btn btn-outline-primary w-100" href="/usuarios">Administrar usuarios</a>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3 admin-card">
+            <article class="module-card card h-100 border-0">
+                <div class="card-body">
+                    <span class="module-icon bg-success-subtle text-success"><i class="bi bi-tags"></i></span>
+                    <h2 class="h5 fw-bold mt-3">Categorías</h2>
+                    <p class="text-secondary">Crear y organizar categorías para los libros electrónicos.</p>
+                    <a class="btn btn-outline-success w-100" href="/categorias">Administrar categorías</a>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <article class="module-card card h-100 border-0 disabled-card">
+                <div class="card-body">
+                    <span class="module-icon bg-info-subtle text-info"><i class="bi bi-journal-bookmark"></i></span>
+                    <h2 class="h5 fw-bold mt-3">Libros electrónicos</h2>
+                    <p class="text-secondary">El modelo ya está creado. El módulo visual queda pendiente.</p>
+                    <button class="btn btn-light w-100" disabled>Modelo creado</button>
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-3">
+            <article class="module-card card h-100 border-0 disabled-card">
+                <div class="card-body">
+                    <span class="module-icon bg-warning-subtle text-warning"><i class="bi bi-arrow-left-right"></i></span>
+                    <h2 class="h5 fw-bold mt-3">Préstamos</h2>
+                    <p class="text-secondary">El modelo ya está preparado para futuras vistas y handlers.</p>
+                    <button class="btn btn-light w-100" disabled>Modelo creado</button>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,70 @@
+<section class="crud-page">
+    <div class="page-title d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-3 mb-4">
+        <div>
+            <span class="badge rounded-pill text-bg-light text-success border mb-2">Módulo administrador</span>
+            <h1 class="fw-bold mb-2">Gestión de categorías</h1>
+            <p class="text-secondary mb-0">Módulo completo para crear, editar, listar y desactivar categorías de libros.</p>
+        </div>
+        <button type="button" class="btn btn-outline-secondary" id="refreshCategorias">
+            <i class="bi bi-arrow-clockwise me-1"></i> Refrescar
+        </button>
+    </div>
+
+    <div class="row g-4 crud-layout">
+        <div class="col-12 col-xl-4">
+            <form id="categoriaForm" class="crud-form card border-0 p-4">
+                <h2 id="formTitle" class="h4 fw-bold mb-3">Nueva categoría</h2>
+                <input type="hidden" id="categoriaId">
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="nombre">Nombre</label>
+                    <input type="text" class="form-control" id="nombre" placeholder="Programación, Redes, Diseño..." required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="descripcion">Descripción</label>
+                    <textarea class="form-control" id="descripcion" rows="4" placeholder="Descripción de la categoría"></textarea>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input class="form-check-input" type="checkbox" role="switch" id="activo" checked>
+                    <label class="form-check-label fw-semibold" for="activo">Categoría activa</label>
+                </div>
+
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-save me-1"></i> Guardar
+                    </button>
+                    <button type="button" class="btn btn-light" id="cancelEdit">Cancelar</button>
+                </div>
+
+                <p class="message mt-3 mb-0" id="message"></p>
+            </form>
+        </div>
+
+        <div class="col-12 col-xl-8">
+            <div class="table-card card border-0 p-0 overflow-hidden">
+                <div class="table-header d-flex align-items-center justify-content-between gap-3 p-4 border-bottom">
+                    <div>
+                        <h2 class="h4 fw-bold mb-1">Listado de categorías</h2>
+                        <small class="text-secondary">Organiza los libros electrónicos por área.</small>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Descripción</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="categoriasTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

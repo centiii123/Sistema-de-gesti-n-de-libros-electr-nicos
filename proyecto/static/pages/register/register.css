@@ -1,0 +1,47 @@
+.auth-wrapper {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 28px 14px;
+}
+
+.auth-card {
+    width: min(480px, 100%);
+    padding: 34px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 22px 56px rgba(15, 23, 42, 0.16);
+}
+
+.auth-header {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.auth-icon {
+    width: 62px;
+    height: 62px;
+    display: inline-grid;
+    place-items: center;
+    border-radius: 18px;
+    background: #ede9fe;
+    color: #6c5ce7;
+    font-size: 34px;
+    margin-bottom: 14px;
+}
+
+.extra-link {
+    text-align: center;
+    color: #64748b;
+}
+
+.extra-link a {
+    color: #6c5ce7;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.extra-link a:hover {
+    text-decoration: underline;
+}

@@ -1,0 +1,36 @@
+<section class="auth-wrapper">
+    <div class="auth-card card border-0">
+        <div class="auth-header">
+            <span class="auth-icon"><i class="bi bi-shield-lock"></i></span>
+            <h1 class="h3 fw-bold mb-2">Iniciar sesión</h1>
+            <p class="mb-0 text-secondary">Accede al sistema para administrar usuarios y categorías.</p>
+        </div>
+
+        <form id="loginForm" class="row g-3">
+            <div class="col-12">
+                <label class="form-label fw-semibold" for="email">Correo electrónico</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-envelope"></i></span>
+                    <input type="email" class="form-control" id="email" placeholder="admin@biblioteca.com" required>
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label fw-semibold" for="password">Contraseña</label>
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-key"></i></span>
+                    <input type="password" class="form-control" id="password" placeholder="admin123" required>
+                </div>
+            </div>
+
+            <div class="col-12 d-grid">
+                <button type="submit" class="btn btn-primary btn-lg">Entrar</button>
+            </div>
+            <p class="message mb-0" id="message"></p>
+        </form>
+
+        <p class="extra-link mt-4 mb-0">
+            ¿No tienes cuenta? <a href="/registro">Crear usuario</a>
+        </p>
+    </div>
+</section>
