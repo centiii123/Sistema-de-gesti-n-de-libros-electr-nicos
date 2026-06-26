@@ -116,7 +116,7 @@ El proyecto incluye más de 8 servicios web:
 ### 1. Abrir el proyecto
 
 ```bash
-cd sistema_libros_electronicos_completo/proyecto
+cd proyecto
 ```
 
 ### 2. Configurar variables de entorno
@@ -127,20 +127,14 @@ cp .env.example .env
 
 Edita `.env` si tu usuario o contraseña de PostgreSQL son diferentes.
 
-### 3. Opción recomendada: levantar PostgreSQL con Docker
-
-```bash
-docker compose up -d
-```
-
-### 4. Instalar dependencias y ejecutar
+### 3. Instalar dependencias y ejecutar
 
 ```bash
 go mod tidy
 go run main.go
 ```
 
-### 5. Abrir en el navegador
+### 4. Abrir en el navegador
 
 ```txt
 http://localhost:8080
@@ -183,7 +177,7 @@ La aplicación integra los conocimientos de programación orientada a objetos, a
 
 ## Carga de libros en PDF
 
-El módulo **Libros electrónicos** ya no solicita una URL del archivo. El administrador debe seleccionar un archivo `.pdf` desde el formulario.
+El módulo **Libros electrónicos** El administrador debe seleccionar un archivo `.pdf` desde el formulario.
 
 - Al crear un libro, el PDF es obligatorio.
 - Al editar un libro, el PDF puede dejarse vacío para conservar el archivo actual.
