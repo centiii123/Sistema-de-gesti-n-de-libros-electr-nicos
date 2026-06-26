@@ -1,34 +1,6 @@
-.page-title h1 {
-    font-size: clamp(28px, 4vw, 38px);
-}
-
-.crud-form,
-.table-card {
-    border-radius: 20px;
-    background: #ffffff;
-    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
-}
-
-.table-card .table {
-    font-size: 14px;
-}
-
-.table-card th {
-    color: #475569;
-    font-weight: 800;
-}
-
-.table-card td {
-    vertical-align: middle;
-}
-
-.description-cell {
-    max-width: 360px;
-}
-
-@media (max-width: 575.98px) {
-    .crud-form,
-    .table-header {
-        padding: 18px !important;
-    }
-}
+.module-header { display:flex; align-items:end; justify-content:space-between; gap:18px; margin-bottom:22px; }
+.module-actions { display:flex; gap:10px; flex-wrap:wrap; }
+.table-card { background:#fff; border-radius:18px; overflow:hidden; }
+.form-card { background:#fff; border-radius:18px; }
+.form-grid { display:grid; gap:16px; }
+@media (max-width: 767px) { .module-header { align-items:start; flex-direction:column; } }

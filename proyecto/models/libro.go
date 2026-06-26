@@ -3,6 +3,8 @@ package models
 import (
 	"database/sql"
 	"errors"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"sistema_libros_electronicos/db"
@@ -13,16 +15,63 @@ type Libro struct {
 	Titulo          string    `json:"titulo"`
 	Autor           string    `json:"autor"`
 	Descripcion     string    `json:"descripcion"`
-	ArchivoURL      string    `json:"archivo_url"`
+	ArchivoURL      string    `json:"archivo_url,omitempty"` // Ruta interna del PDF guardado en uploads/libros.
+	TienePDF        bool      `json:"tiene_pdf"`
 	PortadaURL      string    `json:"portada_url"`
+	Contenido       string    `json:"contenido,omitempty"`
 	CategoriaID     int       `json:"id_categoria"`
 	CategoriaNombre string    `json:"categoria_nombre,omitempty"`
 	Activo          bool      `json:"activo"`
 	FechaCreacion   time.Time `json:"fecha_creacion"`
 }
 
-// Modelo de libros electrónicos.
-// Está preparado para usarlo cuando quieras programar el módulo completo de libros.
+func validarLibro(libro Libro) error {
+	if strings.TrimSpace(libro.Titulo) == "" {
+		return errors.New("el título es obligatorio")
+	}
+	if strings.TrimSpace(libro.Autor) == "" {
+		return errors.New("el autor es obligatorio")
+	}
+	return nil
+}
+
+func nullCategoria(id int) sql.NullInt64 {
+	if id <= 0 {
+		return sql.NullInt64{}
+	}
+	return sql.NullInt64{Int64: int64(id), Valid: true}
+}
+
+func scanLibro(scanner interface{ Scan(dest ...any) error }) (Libro, error) {
+	var libro Libro
+	err := scanner.Scan(
+		&libro.ID,
+		&libro.Titulo,
+		&libro.Autor,
+		&libro.Descripcion,
+		&libro.ArchivoURL,
+		&libro.PortadaURL,
+		&libro.Contenido,
+		&libro.CategoriaID,
+		&libro.CategoriaNombre,
+		&libro.Activo,
+		&libro.FechaCreacion,
+	)
+	libro.TienePDF = strings.HasPrefix(filepath.ToSlash(strings.TrimSpace(libro.ArchivoURL)), "uploads/libros/")
+	return libro, err
+}
+
+func librosSelectBase() string {
+	return `
+		SELECT l.id, l.titulo, l.autor, COALESCE(l.descripcion, ''),
+		       COALESCE(l.archivo_url, ''), COALESCE(l.portada_url, ''),
+		       COALESCE(l.contenido, ''), COALESCE(l.id_categoria, 0), COALESCE(c.nombre, ''),
+		       l.activo, l.fecha_creacion
+		FROM libros l
+		LEFT JOIN categorias c ON c.id = l.id_categoria
+	`
+}
+
 func GetAllLibros() ([]Libro, error) {
 	libros := []Libro{}
 
@@ -32,34 +81,14 @@ func GetAllLibros() ([]Libro, error) {
 	}
 	defer DB.Close()
 
-	filas, err := DB.Query(`
-		SELECT l.id, l.titulo, l.autor, COALESCE(l.descripcion, ''),
-		       COALESCE(l.archivo_url, ''), COALESCE(l.portada_url, ''),
-		       COALESCE(l.id_categoria, 0), COALESCE(c.nombre, ''),
-		       l.activo, l.fecha_creacion
-		FROM libros l
-		LEFT JOIN categorias c ON c.id = l.id_categoria
-		ORDER BY l.id DESC
-	`)
+	filas, err := DB.Query(librosSelectBase() + ` ORDER BY l.id DESC`)
 	if err != nil {
 		return nil, err
 	}
 	defer filas.Close()
 
 	for filas.Next() {
-		var libro Libro
-		err := filas.Scan(
-			&libro.ID,
-			&libro.Titulo,
-			&libro.Autor,
-			&libro.Descripcion,
-			&libro.ArchivoURL,
-			&libro.PortadaURL,
-			&libro.CategoriaID,
-			&libro.CategoriaNombre,
-			&libro.Activo,
-			&libro.FechaCreacion,
-		)
+		libro, err := scanLibro(filas)
 		if err != nil {
 			return nil, err
 		}
@@ -74,48 +103,26 @@ func GetAllLibros() ([]Libro, error) {
 }
 
 func GetLibroByID(id int) (Libro, error) {
-	var libro Libro
-
 	DB, err := db.Connect()
 	if err != nil {
-		return libro, err
+		return Libro{}, err
 	}
 	defer DB.Close()
 
-	err = DB.QueryRow(`
-		SELECT l.id, l.titulo, l.autor, COALESCE(l.descripcion, ''),
-		       COALESCE(l.archivo_url, ''), COALESCE(l.portada_url, ''),
-		       COALESCE(l.id_categoria, 0), COALESCE(c.nombre, ''),
-		       l.activo, l.fecha_creacion
-		FROM libros l
-		LEFT JOIN categorias c ON c.id = l.id_categoria
-		WHERE l.id = $1
-	`, id).Scan(
-		&libro.ID,
-		&libro.Titulo,
-		&libro.Autor,
-		&libro.Descripcion,
-		&libro.ArchivoURL,
-		&libro.PortadaURL,
-		&libro.CategoriaID,
-		&libro.CategoriaNombre,
-		&libro.Activo,
-		&libro.FechaCreacion,
-	)
-
-	return libro, err
+	return scanLibro(DB.QueryRow(librosSelectBase()+` WHERE l.id = $1`, id))
 }
 
 func CrearLibro(libro Libro) (Libro, error) {
-	if libro.Titulo == "" || libro.Autor == "" {
-		return Libro{}, errors.New("título y autor son obligatorios")
-	}
-
+	libro.Titulo = strings.TrimSpace(libro.Titulo)
+	libro.Autor = strings.TrimSpace(libro.Autor)
+	libro.Descripcion = strings.TrimSpace(libro.Descripcion)
+	libro.ArchivoURL = strings.TrimSpace(libro.ArchivoURL)
+	libro.PortadaURL = strings.TrimSpace(libro.PortadaURL)
+	libro.Contenido = strings.TrimSpace(libro.Contenido)
 	libro.Activo = true
 
-	var categoria sql.NullInt64
-	if libro.CategoriaID > 0 {
-		categoria = sql.NullInt64{Int64: int64(libro.CategoriaID), Valid: true}
+	if err := validarLibro(libro); err != nil {
+		return Libro{}, err
 	}
 
 	DB, err := db.Connect()
@@ -125,33 +132,27 @@ func CrearLibro(libro Libro) (Libro, error) {
 	defer DB.Close()
 
 	err = DB.QueryRow(`
-		INSERT INTO libros (titulo, autor, descripcion, archivo_url, portada_url, id_categoria, activo)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		RETURNING id, titulo, autor, COALESCE(descripcion, ''), COALESCE(archivo_url, ''),
-		          COALESCE(portada_url, ''), COALESCE(id_categoria, 0), activo, fecha_creacion
-	`, libro.Titulo, libro.Autor, libro.Descripcion, libro.ArchivoURL, libro.PortadaURL, categoria, libro.Activo).Scan(
-		&libro.ID,
-		&libro.Titulo,
-		&libro.Autor,
-		&libro.Descripcion,
-		&libro.ArchivoURL,
-		&libro.PortadaURL,
-		&libro.CategoriaID,
-		&libro.Activo,
-		&libro.FechaCreacion,
-	)
+		INSERT INTO libros (titulo, autor, descripcion, archivo_url, portada_url, contenido, id_categoria, activo)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		RETURNING id
+	`, libro.Titulo, libro.Autor, libro.Descripcion, libro.ArchivoURL, libro.PortadaURL, libro.Contenido, nullCategoria(libro.CategoriaID), libro.Activo).Scan(&libro.ID)
+	if err != nil {
+		return Libro{}, err
+	}
 
-	return libro, err
+	return GetLibroByID(libro.ID)
 }
 
 func ActualizarLibro(id int, libro Libro) (Libro, error) {
-	if libro.Titulo == "" || libro.Autor == "" {
-		return Libro{}, errors.New("título y autor son obligatorios")
-	}
+	libro.Titulo = strings.TrimSpace(libro.Titulo)
+	libro.Autor = strings.TrimSpace(libro.Autor)
+	libro.Descripcion = strings.TrimSpace(libro.Descripcion)
+	libro.ArchivoURL = strings.TrimSpace(libro.ArchivoURL)
+	libro.PortadaURL = strings.TrimSpace(libro.PortadaURL)
+	libro.Contenido = strings.TrimSpace(libro.Contenido)
 
-	var categoria sql.NullInt64
-	if libro.CategoriaID > 0 {
-		categoria = sql.NullInt64{Int64: int64(libro.CategoriaID), Valid: true}
+	if err := validarLibro(libro); err != nil {
+		return Libro{}, err
 	}
 
 	DB, err := db.Connect()
@@ -160,26 +161,25 @@ func ActualizarLibro(id int, libro Libro) (Libro, error) {
 	}
 	defer DB.Close()
 
-	err = DB.QueryRow(`
+	resultado, err := DB.Exec(`
 		UPDATE libros
 		SET titulo = $1, autor = $2, descripcion = $3, archivo_url = $4,
-		    portada_url = $5, id_categoria = $6, activo = $7
-		WHERE id = $8
-		RETURNING id, titulo, autor, COALESCE(descripcion, ''), COALESCE(archivo_url, ''),
-		          COALESCE(portada_url, ''), COALESCE(id_categoria, 0), activo, fecha_creacion
-	`, libro.Titulo, libro.Autor, libro.Descripcion, libro.ArchivoURL, libro.PortadaURL, categoria, libro.Activo, id).Scan(
-		&libro.ID,
-		&libro.Titulo,
-		&libro.Autor,
-		&libro.Descripcion,
-		&libro.ArchivoURL,
-		&libro.PortadaURL,
-		&libro.CategoriaID,
-		&libro.Activo,
-		&libro.FechaCreacion,
-	)
+		    portada_url = $5, contenido = $6, id_categoria = $7, activo = $8
+		WHERE id = $9
+	`, libro.Titulo, libro.Autor, libro.Descripcion, libro.ArchivoURL, libro.PortadaURL, libro.Contenido, nullCategoria(libro.CategoriaID), libro.Activo, id)
+	if err != nil {
+		return Libro{}, err
+	}
 
-	return libro, err
+	filas, err := resultado.RowsAffected()
+	if err != nil {
+		return Libro{}, err
+	}
+	if filas == 0 {
+		return Libro{}, errors.New("libro no encontrado")
+	}
+
+	return GetLibroByID(id)
 }
 
 func EliminarLibro(id int) error {
@@ -203,4 +203,33 @@ func EliminarLibro(id int) error {
 	}
 
 	return nil
+}
+
+func SeedLibros() error {
+	DB, err := db.Connect()
+	if err != nil {
+		return err
+	}
+	defer DB.Close()
+
+	_, err = DB.Exec(`
+		INSERT INTO libros (titulo, autor, descripcion, archivo_url, portada_url, contenido, id_categoria, activo)
+		SELECT 'Introducción a Go', 'Equipo Académico', 'Libro electrónico de introducción a Golang y servicios REST.', 'uploads/libros/introduccion_go.pdf', '',
+		'Libro PDF de ejemplo guardado dentro del proyecto. Se lee desde un modal cuando el administrador aprueba el préstamo.',
+		c.id, true
+		FROM categorias c
+		WHERE c.nombre = 'Programación'
+		  AND NOT EXISTS (SELECT 1 FROM libros l WHERE l.titulo = 'Introducción a Go')
+	`)
+	if err != nil {
+		return err
+	}
+
+	_, err = DB.Exec(`
+		UPDATE libros
+		SET archivo_url = 'uploads/libros/introduccion_go.pdf'
+		WHERE titulo = 'Introducción a Go'
+		  AND (archivo_url IS NULL OR archivo_url = '' OR archivo_url LIKE 'http%')
+	`)
+	return err
 }

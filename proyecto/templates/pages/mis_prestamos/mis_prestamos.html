@@ -1,0 +1,46 @@
+<div class="module-header">
+    <div>
+        <h1 class="page-title mb-1">Mis préstamos</h1>
+        <p class="page-subtitle mb-0">Aquí puedes ver los libros que solicitaste y leer su PDF cuando el administrador los apruebe.</p>
+    </div>
+    <a class="btn btn-primary" href="/solicitar-prestamo"><i class="bi bi-bag-plus me-2"></i>Solicitar libro</a>
+</div>
+
+<div class="row g-3 mb-4" id="userStatsGrid">
+    <div class="col-md-4"><div class="reader-stat card-soft"><i class="bi bi-hourglass-split"></i><span>Solicitados</span><strong id="statSolicitados">0</strong></div></div>
+    <div class="col-md-4"><div class="reader-stat card-soft"><i class="bi bi-check2-circle"></i><span>Aprobados para leer</span><strong id="statAprobados">0</strong></div></div>
+    <div class="col-md-4"><div class="reader-stat card-soft"><i class="bi bi-x-circle"></i><span>Rechazados</span><strong id="statRechazados">0</strong></div></div>
+</div>
+
+<div class="card card-soft table-card">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <div>
+            <strong>Mis libros solicitados</strong>
+            <small class="d-block text-secondary">Cuando el estado sea aprobado, podrás abrir el PDF del libro en el modal de lectura.</small>
+        </div>
+        <button class="btn btn-sm btn-outline-primary" onclick="loadMisPrestamos()"><i class="bi bi-arrow-clockwise me-1"></i>Actualizar</button>
+    </div>
+    <div class="table-responsive">
+        <table class="table mb-0 align-middle">
+            <thead><tr><th>Libro</th><th>Estado</th><th>Fecha solicitud</th><th>Respuesta</th><th class="text-end">Acción</th></tr></thead>
+            <tbody id="misPrestamosTable"><tr><td colspan="5" class="text-center text-secondary py-4">Cargando...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="readerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content reader-modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold" id="readerTitle">Libro electrónico</h5>
+                    <small class="text-secondary" id="readerAuthor"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body p-0">
+                <iframe id="readerPdfFrame" class="pdf-reader-frame" title="Lector PDF"></iframe>
+            </div>
+        </div>
+    </div>
+</div>

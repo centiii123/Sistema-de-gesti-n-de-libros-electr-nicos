@@ -2,6 +2,7 @@ package models
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"sistema_libros_electronicos/db"
@@ -81,10 +82,10 @@ func GetCategoriaByID(id int) (Categoria, error) {
 }
 
 func CrearCategoria(categoria Categoria) (Categoria, error) {
+	categoria.Nombre = strings.TrimSpace(categoria.Nombre)
 	if categoria.Nombre == "" {
 		return Categoria{}, errors.New("el nombre de la categoría es obligatorio")
 	}
-
 	categoria.Activo = true
 
 	DB, err := db.Connect()
@@ -109,6 +110,7 @@ func CrearCategoria(categoria Categoria) (Categoria, error) {
 }
 
 func ActualizarCategoria(id int, categoria Categoria) (Categoria, error) {
+	categoria.Nombre = strings.TrimSpace(categoria.Nombre)
 	if categoria.Nombre == "" {
 		return Categoria{}, errors.New("el nombre de la categoría es obligatorio")
 	}
@@ -156,4 +158,21 @@ func EliminarCategoria(id int) error {
 	}
 
 	return nil
+}
+
+func SeedCategorias() error {
+	DB, err := db.Connect()
+	if err != nil {
+		return err
+	}
+	defer DB.Close()
+
+	_, err = DB.Exec(`
+		INSERT INTO categorias (nombre, descripcion, activo) VALUES
+		('Programación', 'Libros relacionados con desarrollo de software, algoritmos y buenas prácticas.', true),
+		('Base de Datos', 'Material sobre SQL, PostgreSQL, modelado y administración de datos.', true),
+		('Tecnología Web', 'Libros y recursos de servicios web, HTML, CSS, JavaScript y APIs.', true)
+		ON CONFLICT (nombre) DO NOTHING
+	`)
+	return err
 }

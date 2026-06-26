@@ -1,0 +1,25 @@
+<div class="module-header">
+    <div>
+        <h1 class="page-title mb-1">Solicitar préstamo</h1>
+        <p class="page-subtitle mb-0">Selecciona un libro del catálogo y envía la solicitud al administrador.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="/mis-prestamos"><i class="bi bi-book me-2"></i>Ver mis préstamos</a>
+</div>
+
+<div class="card card-soft mb-4">
+    <div class="card-body d-flex gap-3 flex-wrap align-items-center justify-content-between">
+        <div>
+            <h5 class="fw-bold mb-1">Catálogo disponible</h5>
+            <p class="text-secondary mb-0">Las solicitudes quedan pendientes hasta que el administrador las apruebe.</p>
+        </div>
+        <div class="catalog-search">
+            <i class="bi bi-search"></i>
+            <input class="form-control" id="bookSearch" placeholder="Buscar por título, autor o categoría...">
+        </div>
+    </div>
+</div>
+
+<div id="requestMessage" class="message mb-3"></div>
+<div class="row g-4" id="booksGrid">
+    <div class="col-12 text-center text-secondary py-5">Cargando libros...</div>
+</div>

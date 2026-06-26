@@ -1,40 +1,34 @@
-.dashboard-title {
-    margin-bottom: 24px;
+.module-header {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 22px;
 }
+.module-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.table-card { background: #fff; border-radius: 18px; overflow: hidden; }
+.form-grid { display: grid; gap: 16px; }
+.status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #22c55e; }
+@media (max-width: 767px) { .module-header { align-items: start; flex-direction: column; } }
 
-.dashboard-title h1 {
-    font-size: clamp(28px, 4vw, 42px);
-}
-
-.dashboard-summary {
-    min-width: min(320px, 100%);
-    background: #ffffff;
-}
-
-.module-card {
-    border-radius: 20px;
-    background: #ffffff;
-    transition: transform .18s ease, box-shadow .18s ease;
-}
-
-.module-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.12);
-}
-
-.module-icon {
-    width: 58px;
-    height: 58px;
-    display: inline-grid;
-    place-items: center;
+.stat-card {
+    background: #fff;
+    padding: 22px;
     border-radius: 18px;
-    font-size: 28px;
+    display: grid;
+    gap: 8px;
 }
-
-.module-card p {
-    min-height: 72px;
+.stat-card i {
+    width: 46px;
+    height: 46px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: #ede8ff;
+    color: #5b3ff5;
+    font-size: 22px;
 }
-
-.disabled-card {
-    opacity: .78;
-}
+.stat-card span { color: #64748b; font-weight: 700; }
+.stat-card strong { font-size: 32px; line-height: 1; }
+.project-checklist li { margin-bottom: 12px; color: #334155; font-weight: 600; }
+.project-checklist i { color: #16a34a; margin-right: 8px; }

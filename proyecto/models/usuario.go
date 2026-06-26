@@ -1,9 +1,10 @@
 package models
 
 import (
+	"database/sql"
 	"errors"
-	"fmt"
 	"os"
+	"strings"
 	"time"
 
 	"sistema_libros_electronicos/db"
@@ -21,13 +22,36 @@ type Usuario struct {
 	FechaCreacion time.Time `json:"fecha_creacion"`
 }
 
-func HashPassword(password string) (string, error) {
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	return string(hash), err
+func limpiarUsuario(usuario Usuario) Usuario {
+	usuario.Password = ""
+	return usuario
 }
 
-func CompararPassword(hash string, password string) error {
-	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(password))
+func hashPassword(password string) (string, error) {
+	bytes, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
+	return string(bytes), err
+}
+
+func validarUsuario(usuario Usuario, requierePassword bool) error {
+	if strings.TrimSpace(usuario.Nombre) == "" {
+		return errors.New("el nombre es obligatorio")
+	}
+	if strings.TrimSpace(usuario.Email) == "" {
+		return errors.New("el email es obligatorio")
+	}
+	if !strings.Contains(usuario.Email, "@") {
+		return errors.New("el email no tiene un formato válido")
+	}
+	if requierePassword && len(usuario.Password) < 6 {
+		return errors.New("la contraseña debe tener mínimo 6 caracteres")
+	}
+	if usuario.Rol == "" {
+		usuario.Rol = "usuario"
+	}
+	if usuario.Rol != "admin" && usuario.Rol != "usuario" {
+		return errors.New("el rol debe ser admin o usuario")
+	}
+	return nil
 }
 
 func GetAllUsuarios() ([]Usuario, error) {
@@ -97,49 +121,19 @@ func GetUsuarioByID(id int) (Usuario, error) {
 	return usuario, err
 }
 
-func GetUsuarioByEmailConPassword(email string) (Usuario, error) {
-	var usuario Usuario
-
-	DB, err := db.Connect()
-	if err != nil {
-		return usuario, err
-	}
-	defer DB.Close()
-
-	err = DB.QueryRow(`
-		SELECT id, nombre, email, password, rol, activo, fecha_creacion
-		FROM usuarios
-		WHERE email = $1
-	`, email).Scan(
-		&usuario.ID,
-		&usuario.Nombre,
-		&usuario.Email,
-		&usuario.Password,
-		&usuario.Rol,
-		&usuario.Activo,
-		&usuario.FechaCreacion,
-	)
-
-	return usuario, err
-}
-
 func CrearUsuario(usuario Usuario) (Usuario, error) {
-	if usuario.Nombre == "" || usuario.Email == "" || usuario.Password == "" {
-		return Usuario{}, errors.New("nombre, email y password son obligatorios")
-	}
-
+	usuario.Nombre = strings.TrimSpace(usuario.Nombre)
+	usuario.Email = strings.ToLower(strings.TrimSpace(usuario.Email))
 	if usuario.Rol == "" {
 		usuario.Rol = "usuario"
 	}
-
-	if usuario.Rol != "admin" && usuario.Rol != "usuario" {
-		return Usuario{}, errors.New("rol inválido")
-	}
-
-	// En un registro nuevo el usuario queda activo por defecto.
 	usuario.Activo = true
 
-	hash, err := HashPassword(usuario.Password)
+	if err := validarUsuario(usuario, true); err != nil {
+		return Usuario{}, err
+	}
+
+	passwordHash, err := hashPassword(usuario.Password)
 	if err != nil {
 		return Usuario{}, err
 	}
@@ -154,7 +148,7 @@ func CrearUsuario(usuario Usuario) (Usuario, error) {
 		INSERT INTO usuarios (nombre, email, password, rol, activo)
 		VALUES ($1, $2, $3, $4, $5)
 		RETURNING id, nombre, email, rol, activo, fecha_creacion
-	`, usuario.Nombre, usuario.Email, hash, usuario.Rol, usuario.Activo).Scan(
+	`, usuario.Nombre, usuario.Email, passwordHash, usuario.Rol, usuario.Activo).Scan(
 		&usuario.ID,
 		&usuario.Nombre,
 		&usuario.Email,
@@ -162,22 +156,22 @@ func CrearUsuario(usuario Usuario) (Usuario, error) {
 		&usuario.Activo,
 		&usuario.FechaCreacion,
 	)
+	if err != nil {
+		return Usuario{}, err
+	}
 
-	usuario.Password = ""
-	return usuario, err
+	return limpiarUsuario(usuario), nil
 }
 
 func ActualizarUsuario(id int, usuario Usuario) (Usuario, error) {
-	if usuario.Nombre == "" || usuario.Email == "" {
-		return Usuario{}, errors.New("nombre y email son obligatorios")
-	}
-
+	usuario.Nombre = strings.TrimSpace(usuario.Nombre)
+	usuario.Email = strings.ToLower(strings.TrimSpace(usuario.Email))
 	if usuario.Rol == "" {
 		usuario.Rol = "usuario"
 	}
 
-	if usuario.Rol != "admin" && usuario.Rol != "usuario" {
-		return Usuario{}, errors.New("rol inválido")
+	if err := validarUsuario(usuario, false); err != nil {
+		return Usuario{}, err
 	}
 
 	DB, err := db.Connect()
@@ -199,17 +193,19 @@ func ActualizarUsuario(id int, usuario Usuario) (Usuario, error) {
 		&usuario.Activo,
 		&usuario.FechaCreacion,
 	)
-
-	usuario.Password = ""
-	return usuario, err
-}
-
-func ActualizarPasswordUsuario(id int, password string) error {
-	if password == "" {
-		return errors.New("la nueva contraseña es obligatoria")
+	if err != nil {
+		return Usuario{}, err
 	}
 
-	hash, err := HashPassword(password)
+	return limpiarUsuario(usuario), nil
+}
+
+func CambiarPasswordUsuario(id int, nuevaPassword string) error {
+	if len(nuevaPassword) < 6 {
+		return errors.New("la contraseña debe tener mínimo 6 caracteres")
+	}
+
+	passwordHash, err := hashPassword(nuevaPassword)
 	if err != nil {
 		return err
 	}
@@ -220,11 +216,7 @@ func ActualizarPasswordUsuario(id int, password string) error {
 	}
 	defer DB.Close()
 
-	resultado, err := DB.Exec(`
-		UPDATE usuarios
-		SET password = $1
-		WHERE id = $2
-	`, hash, id)
+	resultado, err := DB.Exec(`UPDATE usuarios SET password = $1 WHERE id = $2`, passwordHash, id)
 	if err != nil {
 		return err
 	}
@@ -247,7 +239,7 @@ func EliminarUsuario(id int) error {
 	}
 	defer DB.Close()
 
-	resultado, err := DB.Exec(`DELETE FROM usuarios WHERE id = $1`, id)
+	resultado, err := DB.Exec(`UPDATE usuarios SET activo = false WHERE id = $1`, id)
 	if err != nil {
 		return err
 	}
@@ -264,56 +256,76 @@ func EliminarUsuario(id int) error {
 }
 
 func LoginUsuario(email string, password string) (Usuario, error) {
-	usuario, err := GetUsuarioByEmailConPassword(email)
+	var usuario Usuario
+	var passwordHash string
+
+	DB, err := db.Connect()
 	if err != nil {
-		return Usuario{}, errors.New("credenciales inválidas")
+		return usuario, err
 	}
+	defer DB.Close()
 
+	err = DB.QueryRow(`
+		SELECT id, nombre, email, password, rol, activo, fecha_creacion
+		FROM usuarios
+		WHERE LOWER(email) = LOWER($1)
+	`, strings.TrimSpace(email)).Scan(
+		&usuario.ID,
+		&usuario.Nombre,
+		&usuario.Email,
+		&passwordHash,
+		&usuario.Rol,
+		&usuario.Activo,
+		&usuario.FechaCreacion,
+	)
+	if err == sql.ErrNoRows {
+		return usuario, errors.New("email o contraseña incorrectos")
+	}
+	if err != nil {
+		return usuario, err
+	}
 	if !usuario.Activo {
-		return Usuario{}, errors.New("usuario inactivo")
+		return usuario, errors.New("el usuario se encuentra inactivo")
 	}
 
-	if err := CompararPassword(usuario.Password, password); err != nil {
-		return Usuario{}, errors.New("credenciales inválidas")
+	if err := bcrypt.CompareHashAndPassword([]byte(passwordHash), []byte(password)); err != nil {
+		return usuario, errors.New("email o contraseña incorrectos")
 	}
 
-	usuario.Password = ""
-	return usuario, nil
+	return limpiarUsuario(usuario), nil
 }
 
 func SeedAdminUser() error {
+	adminName := os.Getenv("ADMIN_NAME")
+	adminEmail := os.Getenv("ADMIN_EMAIL")
+	adminPassword := os.Getenv("ADMIN_PASSWORD")
+
+	if adminName == "" {
+		adminName = "Administrador"
+	}
+	if adminEmail == "" {
+		adminEmail = "admin@biblioteca.com"
+	}
+	if adminPassword == "" {
+		adminPassword = "admin123"
+	}
+
 	DB, err := db.Connect()
 	if err != nil {
 		return err
 	}
 	defer DB.Close()
 
-	var total int
-	err = DB.QueryRow(`SELECT COUNT(*) FROM usuarios WHERE rol = 'admin'`).Scan(&total)
+	var existe int
+	err = DB.QueryRow(`SELECT COUNT(*) FROM usuarios WHERE LOWER(email) = LOWER($1)`, adminEmail).Scan(&existe)
 	if err != nil {
 		return err
 	}
-
-	if total > 0 {
+	if existe > 0 {
 		return nil
 	}
 
-	nombre := os.Getenv("ADMIN_NAME")
-	if nombre == "" {
-		nombre = "Administrador"
-	}
-
-	email := os.Getenv("ADMIN_EMAIL")
-	if email == "" {
-		email = "admin@biblioteca.com"
-	}
-
-	password := os.Getenv("ADMIN_PASSWORD")
-	if password == "" {
-		password = "admin123"
-	}
-
-	hash, err := HashPassword(password)
+	passwordHash, err := hashPassword(adminPassword)
 	if err != nil {
 		return err
 	}
@@ -321,10 +333,6 @@ func SeedAdminUser() error {
 	_, err = DB.Exec(`
 		INSERT INTO usuarios (nombre, email, password, rol, activo)
 		VALUES ($1, $2, $3, 'admin', true)
-	`, nombre, email, hash)
-	if err != nil {
-		return fmt.Errorf("no se pudo crear el admin inicial: %w", err)
-	}
-
-	return nil
+	`, adminName, strings.ToLower(adminEmail), passwordHash)
+	return err
 }

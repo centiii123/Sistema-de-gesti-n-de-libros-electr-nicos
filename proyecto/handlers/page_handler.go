@@ -9,10 +9,11 @@ import (
 )
 
 type PageData struct {
-	Title      string
-	ModuleHTML template.HTML
-	ModuleCSS  string
-	ModuleJS   string
+	Title       string
+	ModuleHTML  template.HTML
+	ModuleCSS   string
+	ModuleJS    string
+	CurrentPath string
 }
 
 func RenderPage(title string, htmlPath string, cssPath string, jsPath string) gin.HandlerFunc {
@@ -24,10 +25,11 @@ func RenderPage(title string, htmlPath string, cssPath string, jsPath string) gi
 		}
 
 		c.HTML(http.StatusOK, "base.html", PageData{
-			Title:      title,
-			ModuleHTML: template.HTML(contenido),
-			ModuleCSS:  cssPath,
-			ModuleJS:   jsPath,
+			Title:       title,
+			ModuleHTML:  template.HTML(contenido),
+			ModuleCSS:   cssPath,
+			ModuleJS:    jsPath,
+			CurrentPath: c.Request.URL.Path,
 		})
 	}
 }

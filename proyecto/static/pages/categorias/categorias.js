@@ -1,129 +1,85 @@
-requireLogin(true);
+let categorias = [];
 
-const form = document.getElementById("categoriaForm");
-const message = document.getElementById("message");
-const table = document.getElementById("categoriasTable");
-const cancelEdit = document.getElementById("cancelEdit");
-const refreshCategorias = document.getElementById("refreshCategorias");
+document.addEventListener("DOMContentLoaded", async () => {
+    requireLogin(true);
+    document.getElementById("categoriaForm").addEventListener("submit", saveCategoria);
+    await loadCategorias();
+});
 
-function getFormData() {
-    return {
-        id: document.getElementById("categoriaId").value,
+async function loadCategorias() {
+    const tbody = document.getElementById("categoriasTable");
+    tbody.innerHTML = `<tr><td colspan="4" class="text-center text-secondary py-4">Cargando...</td></tr>`;
+    try {
+        const data = await apiFetch("/categorias");
+        categorias = data.categorias || [];
+        renderCategorias();
+    } catch (error) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-danger text-center py-4">${error.message}</td></tr>`;
+    }
+}
+
+function renderCategorias() {
+    const tbody = document.getElementById("categoriasTable");
+    if (!categorias.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center text-secondary py-4">No hay categorías</td></tr>`;
+        return;
+    }
+    tbody.innerHTML = categorias.map((c) => `
+        <tr>
+            <td><strong>${c.nombre}</strong></td>
+            <td>${c.descripcion || "-"}</td>
+            <td>${badgeActivo(c.activo)}</td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary" onclick="editCategoria(${c.id})"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-sm btn-outline-danger" onclick="deleteCategoria(${c.id})"><i class="bi bi-trash"></i></button>
+            </td>
+        </tr>`).join("");
+}
+
+async function saveCategoria(event) {
+    event.preventDefault();
+    const message = document.getElementById("categoriaMessage");
+    hideMessage(message);
+    const id = document.getElementById("categoriaId").value;
+    const payload = {
         nombre: document.getElementById("nombre").value.trim(),
         descripcion: document.getElementById("descripcion").value.trim(),
         activo: document.getElementById("activo").checked
     };
+    try {
+        await apiFetch(id ? `/categorias/${id}` : "/categorias", { method: id ? "PUT" : "POST", body: JSON.stringify(payload) });
+        showMessage(message, "Categoría guardada correctamente");
+        resetCategoriaForm();
+        await loadCategorias();
+    } catch (error) {
+        showMessage(message, error.message, "error");
+    }
 }
 
-function resetForm() {
-    form.reset();
-    document.getElementById("categoriaId").value = "";
-    document.getElementById("activo").checked = true;
-    document.getElementById("formTitle").textContent = "Nueva categoría";
-    message.textContent = "";
-}
-
-function fillForm(categoria) {
+function editCategoria(id) {
+    const categoria = categorias.find((c) => c.id === id);
+    if (!categoria) return;
+    document.getElementById("categoriaFormTitle").textContent = "Editar categoría";
     document.getElementById("categoriaId").value = categoria.id;
     document.getElementById("nombre").value = categoria.nombre;
     document.getElementById("descripcion").value = categoria.descripcion || "";
     document.getElementById("activo").checked = categoria.activo;
-    document.getElementById("formTitle").textContent = `Editando categoría #${categoria.id}`;
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-async function loadCategorias() {
-    table.innerHTML = `<tr><td colspan="5">Cargando categorías...</td></tr>`;
-
-    try {
-        const categorias = await apiFetch("/categorias");
-
-        if (!categorias.length) {
-            table.innerHTML = `<tr><td colspan="5">No existen categorías registradas.</td></tr>`;
-            return;
-        }
-
-        table.innerHTML = categorias.map((categoria) => `
-            <tr>
-                <td>${categoria.id}</td>
-                <td>${categoria.nombre}</td>
-                <td class="description-cell">${categoria.descripcion || "Sin descripción"}</td>
-                <td>
-                    <span class="badge ${categoria.activo ? "active" : "inactive"}">
-                        ${categoria.activo ? "Activa" : "Inactiva"}
-                    </span>
-                </td>
-                <td>
-                    <div class="actions">
-                        <button class="btn btn-sm btn-outline-success" type="button" data-action="edit" data-id="${categoria.id}"><i class="bi bi-pencil-square me-1"></i>Editar</button>
-                        <button class="btn btn-sm btn-outline-danger" type="button" data-action="delete" data-id="${categoria.id}"><i class="bi bi-slash-circle me-1"></i>Desactivar</button>
-                    </div>
-                </td>
-            </tr>
-        `).join("");
-
-        table.querySelectorAll("button").forEach((button) => {
-            button.addEventListener("click", async () => {
-                const id = Number(button.dataset.id);
-                const categoria = categorias.find((item) => item.id === id);
-
-                if (button.dataset.action === "edit") {
-                    fillForm(categoria);
-                }
-
-                if (button.dataset.action === "delete") {
-                    await deleteCategoria(id);
-                }
-            });
-        });
-    } catch (error) {
-        table.innerHTML = `<tr><td colspan="5">${error.message}</td></tr>`;
-    }
+function resetCategoriaForm() {
+    document.getElementById("categoriaFormTitle").textContent = "Nueva categoría";
+    document.getElementById("categoriaForm").reset();
+    document.getElementById("categoriaId").value = "";
+    document.getElementById("activo").checked = true;
 }
 
 async function deleteCategoria(id) {
-    const confirmed = confirm("¿Seguro que deseas desactivar esta categoría?");
-    if (!confirmed) {
-        return;
-    }
-
+    if (!confirm("¿Deseas desactivar esta categoría?")) return;
     try {
         await apiFetch(`/categorias/${id}`, { method: "DELETE" });
-        showMessage(message, "Categoría desactivada correctamente.", "success");
         await loadCategorias();
     } catch (error) {
-        showMessage(message, error.message, "error");
+        alert(error.message);
     }
 }
-
-form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-
-    const data = getFormData();
-
-    try {
-        if (!data.id) {
-            await apiFetch("/categorias", {
-                method: "POST",
-                body: JSON.stringify(data)
-            });
-            showMessage(message, "Categoría creada correctamente.", "success");
-        } else {
-            await apiFetch(`/categorias/${data.id}`, {
-                method: "PUT",
-                body: JSON.stringify(data)
-            });
-            showMessage(message, "Categoría actualizada correctamente.", "success");
-        }
-
-        resetForm();
-        await loadCategorias();
-    } catch (error) {
-        showMessage(message, error.message, "error");
-    }
-});
-
-cancelEdit.addEventListener("click", resetForm);
-refreshCategorias.addEventListener("click", loadCategorias);
-
-document.addEventListener("DOMContentLoaded", loadCategorias);

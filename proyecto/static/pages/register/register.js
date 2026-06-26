@@ -1,26 +1,26 @@
-document.getElementById("registerForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
+document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("registerForm");
+    const message = document.getElementById("registerMessage");
 
-    const message = document.getElementById("message");
-    const payload = {
-        nombre: document.getElementById("nombre").value.trim(),
-        email: document.getElementById("email").value.trim(),
-        password: document.getElementById("password").value
-    };
+    form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        hideMessage(message);
 
-    try {
-        const data = await apiFetch("/auth/register", {
-            method: "POST",
-            body: JSON.stringify(payload)
-        });
+        const payload = {
+            nombre: document.getElementById("nombre").value.trim(),
+            email: document.getElementById("email").value.trim(),
+            password: document.getElementById("password").value
+        };
 
-        saveSession(data.token, data.usuario);
-        showMessage(message, "Registro correcto. Redirigiendo...", "success");
-
-        setTimeout(() => {
+        try {
+            const data = await apiFetch("/auth/register", {
+                method: "POST",
+                body: JSON.stringify(payload)
+            });
+            saveSession(data.token, data.usuario);
             window.location.href = "/dashboard";
-        }, 700);
-    } catch (error) {
-        showMessage(message, error.message, "error");
-    }
+        } catch (error) {
+            showMessage(message, error.message, "error");
+        }
+    });
 });

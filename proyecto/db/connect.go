@@ -25,7 +25,7 @@ func Connect() (*sql.DB, error) {
 		getEnv("DB_HOST", "localhost"),
 		getEnv("DB_PORT", "5432"),
 		getEnv("DB_USER", "postgres"),
-		getEnv("DB_PASSWORD", ""),
+		getEnv("DB_PASSWORD", "postgres"),
 		getEnv("DB_NAME", "biblioteca_electronica"),
 		getEnv("DB_SSLMODE", "disable"),
 	)
@@ -76,6 +76,7 @@ func Migrate() error {
 		descripcion TEXT,
 		archivo_url TEXT,
 		portada_url TEXT,
+		contenido TEXT,
 		id_categoria INTEGER REFERENCES categorias(id) ON UPDATE CASCADE ON DELETE SET NULL,
 		activo BOOLEAN NOT NULL DEFAULT TRUE,
 		fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -87,8 +88,19 @@ func Migrate() error {
 		id_libro INTEGER NOT NULL REFERENCES libros(id) ON UPDATE CASCADE ON DELETE CASCADE,
 		fecha_prestamo TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 		fecha_devolucion TIMESTAMP NULL,
-		estado VARCHAR(30) NOT NULL DEFAULT 'prestado'
-	);`
+		fecha_respuesta TIMESTAMP NULL,
+		estado VARCHAR(30) NOT NULL DEFAULT 'solicitado',
+		observacion TEXT
+	);
+
+	ALTER TABLE libros ADD COLUMN IF NOT EXISTS contenido TEXT;
+	ALTER TABLE prestamos ADD COLUMN IF NOT EXISTS fecha_respuesta TIMESTAMP NULL;
+	ALTER TABLE prestamos ADD COLUMN IF NOT EXISTS observacion TEXT;
+
+	CREATE INDEX IF NOT EXISTS idx_prestamos_usuario ON prestamos(id_usuario);
+	CREATE INDEX IF NOT EXISTS idx_prestamos_libro ON prestamos(id_libro);
+	CREATE INDEX IF NOT EXISTS idx_prestamos_estado ON prestamos(estado);
+	`
 
 	_, err = DB.Exec(schema)
 	return err

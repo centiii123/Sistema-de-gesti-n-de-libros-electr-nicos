@@ -22,6 +22,10 @@ type LoginRequest struct {
 	Password string `json:"password"`
 }
 
+type PasswordRequest struct {
+	Password string `json:"password"`
+}
+
 type AuthClaims struct {
 	ID         int
 	Email      string
@@ -87,12 +91,7 @@ func ValidarToken(token string) (AuthClaims, error) {
 		return AuthClaims{}, errors.New("token expirado")
 	}
 
-	return AuthClaims{
-		ID:         id,
-		Email:      campos[1],
-		Rol:        campos[2],
-		Expiracion: expiracion,
-	}, nil
+	return AuthClaims{ID: id, Email: campos[1], Rol: campos[2], Expiracion: expiracion}, nil
 }
 
 func obtenerClaimsDesdeHeader(c *gin.Context) (AuthClaims, error) {
@@ -101,7 +100,7 @@ func obtenerClaimsDesdeHeader(c *gin.Context) (AuthClaims, error) {
 		return AuthClaims{}, errors.New("token requerido")
 	}
 
-	token := strings.TrimPrefix(header, "Bearer ")
+	token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
 	return ValidarToken(token)
 }
 
@@ -113,7 +112,6 @@ func AuthMiddleware() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-
 		c.Set("auth", claims)
 		c.Next()
 	}
@@ -127,13 +125,11 @@ func AdminMiddleware() gin.HandlerFunc {
 			c.Abort()
 			return
 		}
-
 		if claims.Rol != "admin" {
 			c.JSON(http.StatusForbidden, gin.H{"error": "solo el administrador puede realizar esta acción"})
 			c.Abort()
 			return
 		}
-
 		c.Set("auth", claims)
 		c.Next()
 	}
@@ -153,11 +149,7 @@ func Register(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"message": "usuario registrado correctamente",
-		"usuario": usuarioCreado,
-		"token":   GenerarToken(usuarioCreado),
-	})
+	c.JSON(http.StatusCreated, gin.H{"message": "usuario registrado correctamente", "usuario": usuarioCreado, "token": GenerarToken(usuarioCreado)})
 }
 
 func Login(c *gin.Context) {
@@ -173,9 +165,19 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, gin.H{
-		"message": "login correcto",
-		"usuario": usuario,
-		"token":   GenerarToken(usuario),
-	})
+	c.JSON(http.StatusOK, gin.H{"message": "login correcto", "usuario": usuario, "token": GenerarToken(usuario)})
+}
+
+func Profile(c *gin.Context) {
+	claims, err := obtenerClaimsDesdeHeader(c)
+	if err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+	usuario, err := models.GetUsuarioByID(claims.ID)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"usuario": usuario})
 }

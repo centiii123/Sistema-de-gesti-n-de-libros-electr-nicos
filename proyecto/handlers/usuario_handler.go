@@ -2,24 +2,11 @@ package handlers
 
 import (
 	"net/http"
-	"strconv"
 
 	"sistema_libros_electronicos/models"
 
 	"github.com/gin-gonic/gin"
 )
-
-type UsuarioForm struct {
-	Nombre   string `json:"nombre"`
-	Email    string `json:"email"`
-	Password string `json:"password"`
-	Rol      string `json:"rol"`
-	Activo   *bool  `json:"activo"`
-}
-
-type PasswordForm struct {
-	Password string `json:"password"`
-}
 
 func GetUsuarios(c *gin.Context) {
 	usuarios, err := models.GetAllUsuarios()
@@ -27,120 +14,79 @@ func GetUsuarios(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
-
-	c.JSON(http.StatusOK, usuarios)
+	c.JSON(http.StatusOK, gin.H{"usuarios": usuarios})
 }
 
 func GetUsuario(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
+	id, ok := parseID(c)
+	if !ok {
 		return
 	}
-
 	usuario, err := models.GetUsuarioByID(id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "usuario no encontrado"})
 		return
 	}
-
-	c.JSON(http.StatusOK, usuario)
+	c.JSON(http.StatusOK, gin.H{"usuario": usuario})
 }
 
 func CreateUsuario(c *gin.Context) {
-	var form UsuarioForm
-	if err := c.ShouldBindJSON(&form); err != nil {
+	var usuario models.Usuario
+	if err := c.ShouldBindJSON(&usuario); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "datos inválidos"})
 		return
 	}
-
-	usuario := models.Usuario{
-		Nombre:   form.Nombre,
-		Email:    form.Email,
-		Password: form.Password,
-		Rol:      form.Rol,
-	}
-
 	usuarioCreado, err := models.CrearUsuario(usuario)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
-	if form.Activo != nil && !*form.Activo {
-		usuarioCreado.Activo = false
-		usuarioCreado, _ = models.ActualizarUsuario(usuarioCreado.ID, usuarioCreado)
-	}
-
-	c.JSON(http.StatusCreated, usuarioCreado)
+	c.JSON(http.StatusCreated, gin.H{"message": "usuario creado correctamente", "usuario": usuarioCreado})
 }
 
 func UpdateUsuario(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
+	id, ok := parseID(c)
+	if !ok {
 		return
 	}
-
-	var form UsuarioForm
-	if err := c.ShouldBindJSON(&form); err != nil {
+	var usuario models.Usuario
+	if err := c.ShouldBindJSON(&usuario); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "datos inválidos"})
 		return
 	}
-
-	activo := true
-	if form.Activo != nil {
-		activo = *form.Activo
-	}
-
-	usuario := models.Usuario{
-		Nombre: form.Nombre,
-		Email:  form.Email,
-		Rol:    form.Rol,
-		Activo: activo,
-	}
-
 	usuarioActualizado, err := models.ActualizarUsuario(id, usuario)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
-	c.JSON(http.StatusOK, usuarioActualizado)
+	c.JSON(http.StatusOK, gin.H{"message": "usuario actualizado correctamente", "usuario": usuarioActualizado})
 }
 
 func UpdatePasswordUsuario(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
+	id, ok := parseID(c)
+	if !ok {
 		return
 	}
-
-	var form PasswordForm
-	if err := c.ShouldBindJSON(&form); err != nil {
+	var datos PasswordRequest
+	if err := c.ShouldBindJSON(&datos); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "datos inválidos"})
 		return
 	}
-
-	if err := models.ActualizarPasswordUsuario(id, form.Password); err != nil {
+	if err := models.CambiarPasswordUsuario(id, datos.Password); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
-	c.JSON(http.StatusOK, gin.H{"message": "contraseña actualizada"})
+	c.JSON(http.StatusOK, gin.H{"message": "contraseña actualizada correctamente"})
 }
 
 func DeleteUsuario(c *gin.Context) {
-	id, err := strconv.Atoi(c.Param("id"))
-	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "id inválido"})
+	id, ok := parseID(c)
+	if !ok {
 		return
 	}
-
 	if err := models.EliminarUsuario(id); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
-
-	c.JSON(http.StatusOK, gin.H{"message": "usuario eliminado correctamente"})
+	c.JSON(http.StatusOK, gin.H{"message": "usuario desactivado correctamente"})
 }
